@@ -47,6 +47,8 @@ jobs:
           gradle-version: '8.7'
 
       - name: APK Android
+        id: apk
+        continue-on-error: true
         working-directory: android
         env:
           KS_FILE: ${{ github.workspace }}/android/app/release.keystore
@@ -90,7 +92,7 @@ jobs:
       - name: Fichiers d'installation sur le site (page telecharger.html)
         run: |
           mkdir -p web/telecharger
-          cp dist/OmniStay-${{ steps.v.outputs.version }}.apk web/telecharger/OmniStay.apk
+          cp dist/OmniStay-${{ steps.v.outputs.version }}.apk web/telecharger/OmniStay.apk || echo "::warning::APK absent (secrets Android manquants) : le site est publié sans lui"
           cp dist/OmniStay-${{ steps.v.outputs.version }}.exe web/telecharger/OmniStay-Windows.exe
           cp dist/OmniStay-${{ steps.v.outputs.version }}-mac.zip web/telecharger/OmniStay-Mac.zip
 
