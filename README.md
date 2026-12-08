@@ -38,7 +38,10 @@ Les fichiers prêts apparaissent dans **Releases** (colonne de droite), environ 
 
 **iPhone / iPad** : l'application s'installe depuis le site (Safari › Partager › Sur l'écran d'accueil). Une version App Store demande un Mac avec Xcode et un compte Apple Developer (99 $/an).
 
-## Serveur commun (réservations de tous les clients) — 15 minutes
+## Serveur commun
+**Déjà en place** : projet Supabase `omnistay` (qmqjupowvamlhdjuikah), schéma installé, fonction `cinetpay` déployée (vérification JWT désactivée), adresse et clé publique renseignées dans `web/index.html`.
+
+### Pour le refaire ailleurs — 15 minutes
 1. Créez un projet gratuit sur **supabase.com** (région Europe).
 2. **SQL Editor** › New query › collez `supabase/schema.sql` › **Run**.
 3. **Project Settings › API** : copiez l'**URL** et la clé **anon public**.
