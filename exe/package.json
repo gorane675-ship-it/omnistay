@@ -1,0 +1,1 @@
+{ "name": "omnistay-exe", "private": true, "type": "module", "dependencies": { "resedit": "2.0.3", "pe-library": "2.0.3" } }

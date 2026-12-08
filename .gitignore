@@ -1,0 +1,6 @@
+*.keystore
+*.jks
+android/app/release.keystore*
+exe/app/
+exe/node_modules/
+dist/

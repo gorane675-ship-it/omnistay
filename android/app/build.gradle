@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def vName = project.findProperty('vName') ?: '2.2.0'
+def vCode = (project.findProperty('vCode') ?: '20200') as Integer
+
+android {
+  namespace 'ci.omnistay.app'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'ci.omnistay.app'
+    minSdk 24
+    targetSdk 34
+    versionCode vCode
+    versionName vName
+  }
+  signingConfigs {
+    release {
+      storeFile file(System.getenv('KS_FILE') ?: 'release.keystore')
+      storePassword System.getenv('KS_PASS')
+      keyAlias 'omnistay'
+      keyPassword System.getenv('KS_PASS')
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled false
+      signingConfig signingConfigs.release
+    }
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  androidResources { noCompress 'html' }
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer OmniStay — Hôtels & résidences</title>
+<meta name="theme-color" content="#14211d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#eef1ec;--s:#fbfaf6;--ink:#14211d;--mut:#5e6c67;--line:#dde3df;--acc:#0f6b5c;--soft:#d7ebe5}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1513;--s:#151e1b;--ink:#e8efe9;--mut:#8d9b95;--line:#2a3632;--acc:#3fb59c;--soft:#173a32}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#14211d;color:#eef5f1;padding:42px 20px 56px;text-align:center}
+header img{width:72px;height:72px;border-radius:18px}h1{font:600 30px Georgia,serif;margin:12px 0 6px}header p{margin:0 auto;max-width:560px;opacity:.85}
+main{max-width:980px;margin:-32px auto 40px;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.c{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 20px #0000000d}
+.c.me{outline:3px solid var(--acc)}.c h2{margin:0;font-size:20px;display:flex;gap:10px;align-items:center}.c .ico{font-size:28px}
+.c p,.c ol{margin:0;color:var(--mut);font-size:14px}.c ol{padding-left:18px}
+.b{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:48px;border-radius:12px;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;padding:0 16px;margin-top:auto}
+.b.g{background:transparent;color:var(--ink);border:1px solid var(--line)}.b[aria-disabled=true]{opacity:.45;pointer-events:none}
+.tag{font-size:12px;font-weight:700;background:var(--soft);color:var(--acc);border-radius:99px;padding:3px 10px;align-self:flex-start}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><h1>OmniStay</h1><p>Trouvez l'hôtel ou la résidence le plus proche et disponible, réservez à distance (même la nuit), payez par Mobile Money et ouvrez votre porte avec votre téléphone.</p></header>
+<main>
+  <section class="c" id="android"><span class="tag" hidden>Votre appareil</span><h2><span class="ico">🤖</span> Android</h2>
+    <p>Téléphones et tablettes, Android 7 ou plus.</p>
+    <ol><li>Touchez « Télécharger l'APK ».</li><li>Ouvrez le fichier ; autorisez « Installer des applications inconnues » si Android le demande.</li><li>Les mises à jour s'installent par-dessus : vos données sont conservées.</li></ol>
+    <a class="b" href="telecharger/OmniStay.apk" download data-f>⬇ Télécharger l'APK</a></section>
+  <section class="c" id="ios"><span class="tag" hidden>Votre appareil</span><h2><span class="ico">🍎</span> iPhone et iPad</h2>
+    <p>Installation directe depuis Safari, sans App Store : icône sur l'écran d'accueil, plein écran, caméra pour les QR et localisation.</p>
+    <ol><li>Ouvrez cette page dans <b>Safari</b>.</li><li>Touchez <b>Partager</b> (carré avec une flèche).</li><li>Choisissez <b>Sur l'écran d'accueil</b> › Ajouter.</li></ol>
+    <a class="b" href="./">Ouvrir OmniStay</a></section>
+  <section class="c" id="win"><span class="tag" hidden>Votre appareil</span><h2><span class="ico">🪟</span> Windows</h2>
+    <p>Windows 10 et 11. Les données restent sur l'ordinateur.</p>
+    <ol><li>Téléchargez puis lancez OmniStay.exe.</li><li>Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires › Exécuter quand même.</li></ol>
+    <a class="b" href="telecharger/OmniStay-Windows.exe" download data-f>⬇ Télécharger pour Windows</a></section>
+  <section class="c" id="mac"><span class="tag" hidden>Votre appareil</span><h2><span class="ico">💻</span> Mac</h2>
+    <p>macOS 11 ou plus, processeurs Intel et Apple (M1, M2, M3…).</p>
+    <ol><li>Décompressez puis glissez OmniStay dans Applications.</li><li>Première ouverture : clic droit › Ouvrir › Ouvrir.</li></ol>
+    <a class="b" href="telecharger/OmniStay-Mac.zip" download data-f>⬇ Télécharger pour Mac</a></section>
+  <section class="c" id="web"><h2><span class="ico">🌐</span> Navigateur</h2>
+    <p>Sans installation, sur n'importe quel appareil. Chrome et Edge proposent aussi « Installer l'application » dans la barre d'adresse.</p>
+    <a class="b g" href="./">Utiliser en ligne</a></section>
+</main>
+<footer>OmniStay — gestion hôtelière sans papier et réservation en Côte d'Ivoire.</footer>
+<script>
+(function () {
+  var ua = navigator.userAgent, id = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /windows/i.test(ua) ? 'win' : /macintosh/i.test(ua) ? 'mac' : '';
+  var c = id && document.getElementById(id);
+  if (c) { c.classList.add('me'); c.querySelector('.tag').hidden = false; c.parentNode.insertBefore(c, c.parentNode.firstChild); }
+  if (/^https?:$/.test(location.protocol)) document.querySelectorAll('[data-f]').forEach(function (a) {
+    fetch(a.getAttribute('href'), { method: 'HEAD' }).then(function (r) { if (!r.ok) throw 0; }).catch(function () { a.setAttribute('aria-disabled', 'true'); a.textContent = 'Bientôt disponible'; });
+  });
+})();
+</script>
+</body>
+</html>

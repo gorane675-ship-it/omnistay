@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="OmniTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/omni_bg</item>
+    <item name="android:statusBarColor">@color/omni_ink</item>
+    <item name="android:navigationBarColor">@color/omni_ink</item>
+    <item name="android:colorPrimary">@color/omni_ink</item>
+    <item name="android:colorAccent">@color/omni_accent</item>
+  </style>
+  <color name="omni_bg">#EEF1EC</color>
+  <color name="omni_ink">#14211D</color>
+  <color name="omni_accent">#0F6B5C</color>
+  <color name="omni_icon">#9FE0CF</color>
+</resources>

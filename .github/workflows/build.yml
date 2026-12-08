@@ -1,0 +1,132 @@
+name: Construire OmniStay (APK, EXE, Web)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          V=$(grep -o 'name="omnistay-version" content="[0-9.]*"' web/index.html | grep -o '[0-9]*\.[0-9]*\.[0-9]*')
+          IFS=. read a b c <<< "$V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$((a*10000+b*100+c))" >> "$GITHUB_OUTPUT"
+          echo "Version $V"
+
+      - name: Fichiers binaires (.b64)
+        run: |
+          find . -name '*.b64' -not -path './.git/*' | while read f; do t="${f%.b64}"; [ -f "$t" ] || base64 -d "$f" > "$t"; done
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK Android
+        working-directory: android
+        env:
+          KS_FILE: ${{ github.workspace }}/android/app/release.keystore
+          KS_PASS: ${{ secrets.ANDROID_KS_PASS }}
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -o pipefail
+          # La clé de signature vient des secrets du dépôt (jamais dans le code public)
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then echo "::error::Ajoutez les secrets ANDROID_KEYSTORE_B64 et ANDROID_KS_PASS (Settings > Secrets and variables > Actions)"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$KS_FILE"
+          mkdir -p app/src/main/assets ../dist
+          cp ../web/index.html app/src/main/assets/index.html
+          gradle --no-daemon assembleRelease -PvName=${{ steps.v.outputs.version }} -PvCode=${{ steps.v.outputs.code }} 2>&1 | tee ../build-apk.log
+          cp app/build/outputs/apk/release/app-release.apk ../dist/OmniStay-${{ steps.v.outputs.version }}.apk
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: exe/go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: EXE Windows
+        working-directory: exe
+        run: |
+          set -o pipefail
+          mkdir -p app && cp ../web/index.html app/index.html
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o OmniStay.exe . 2>&1 | tee ../build-exe.log
+          npm install --no-audit --no-fund
+          node setres.mjs OmniStay.exe ../icons/omnistay.ico ${{ steps.v.outputs.version }}
+          cp OmniStay.exe ../dist/OmniStay-${{ steps.v.outputs.version }}.exe
+
+      - name: Mac (Intel + Apple Silicon)
+        working-directory: exe
+        run: |
+          set -o pipefail
+          for a in amd64 arm64; do GOOS=darwin GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o mac-$a . ; done
+          bash ../mac/make-app.sh mac-amd64 mac-arm64 ${{ steps.v.outputs.version }} ../dist/OmniStay-${{ steps.v.outputs.version }}-mac.zip
+
+      - name: Fichiers d'installation sur le site (page telecharger.html)
+        run: |
+          mkdir -p web/telecharger
+          cp dist/OmniStay-${{ steps.v.outputs.version }}.apk web/telecharger/OmniStay.apk
+          cp dist/OmniStay-${{ steps.v.outputs.version }}.exe web/telecharger/OmniStay-Windows.exe
+          cp dist/OmniStay-${{ steps.v.outputs.version }}-mac.zip web/telecharger/OmniStay-Mac.zip
+
+      - name: Site web (zip)
+        run: cd web && zip -r ../dist/OmniStay-web-${{ steps.v.outputs.version }}.zip . -x '*.b64'
+
+      - name: Publication des fichiers
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: OmniStay ${{ steps.v.outputs.version }}
+          make_latest: true
+          body: |
+            - **OmniStay-${{ steps.v.outputs.version }}.apk** : application Android (téléphones et tablettes, Android 7 ou plus)
+            - **OmniStay-${{ steps.v.outputs.version }}.exe** : application Windows 10/11
+            - **OmniStay-${{ steps.v.outputs.version }}-mac.zip** : application Mac (Intel et Apple Silicon)
+            - **OmniStay-web-${{ steps.v.outputs.version }}.zip** : site web à mettre en ligne, avec la page « Télécharger » et tous les fichiers d'installation
+            - iPhone / iPad : depuis le site, Safari › Partager › Sur l'écran d'accueil
+          files: dist/*
+
+      - name: Préparer le site (GitHub Pages)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Mettre le site en ligne (GitHub Pages)
+        id: pages
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Journal en cas d'échec
+        if: failure()
+        run: |
+          git config user.name "omnistay-build"
+          git config user.email "build@omnistay.invalid"
+          git checkout -B build-logs
+          git add -f build-*.log || true
+          git commit --allow-empty -m "Journal de construction ${{ github.run_number }}"
+          git push -f origin build-logs
