@@ -32,6 +32,7 @@ jobs:
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "code=$((a*10000+b*100+c))" >> "$GITHUB_OUTPUT"
           echo "Version $V"
+          mkdir -p dist
 
       - name: Fichiers binaires (.b64)
         run: |
