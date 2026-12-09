@@ -1,5 +1,7 @@
 # OmniStay — hôtels & résidences
 
+> **Dépôt privé (code source).** Les installateurs (.apk, .exe, .dmg) et le site sont publiés automatiquement dans le dépôt public **gorane675-ship-it/omnistay-telechargements** (page des versions + GitHub Pages : https://gorane675-ship-it.github.io/omnistay-telechargements/). Secrets requis : `ANDROID_KEYSTORE_B64`, `ANDROID_KS_PASS`, `PUBLIC_REPO_TOKEN`.
+
 Recherche d’hôtels et de résidences (le plus proche et disponible), réservation à distance avec formule nuit (pièce d’identité + paiement mobile), QR d’accueil vérifié en vert chez le gérant, clé digitale, portes à déverrouillage QR et extinction automatique de l’éclairage — sur la base de la gestion hôtelière sans papier OmniStay.
 
 Ce dépôt fabrique automatiquement, à chaque envoi de fichiers :

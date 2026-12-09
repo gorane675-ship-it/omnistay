@@ -1,4 +1,8 @@
-name: Construire OmniStay (APK, EXE, Web)
+name: Construire OmniStay (APK, EXE, Mac, site)
+
+# Le code reste dans ce dépôt PRIVÉ.
+# Seuls les installateurs (.apk, .exe, .dmg) et le site sont publiés dans le dépôt PUBLIC
+# gorane675-ship-it/omnistay-telechargements (secret requis : PUBLIC_REPO_TOKEN).
 
 on:
   push:
@@ -8,16 +12,19 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: build
   cancel-in-progress: true
 
+env:
+  PUBLIC_REPO: gorane675-ship-it/omnistay-telechargements
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,8 +52,6 @@ jobs:
           gradle-version: '8.7'
 
       - name: APK Android
-        id: apk
-        continue-on-error: true
         working-directory: android
         env:
           KS_FILE: ${{ github.workspace }}/android/app/release.keystore
@@ -54,13 +59,12 @@ jobs:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           set -o pipefail
-          # La clé de signature vient des secrets du dépôt (jamais dans le code public)
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then echo "::error::Ajoutez les secrets ANDROID_KEYSTORE_B64 et ANDROID_KS_PASS (Settings > Secrets and variables > Actions)"; exit 1; fi
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then echo "::error::Ajoutez les secrets ANDROID_KEYSTORE_B64 et ANDROID_KS_PASS"; exit 1; fi
           echo "$KS_B64" | base64 -d > "$KS_FILE"
-          mkdir -p app/src/main/assets ../dist
+          mkdir -p app/src/main/assets
           cp ../web/index.html app/src/main/assets/index.html
           gradle --no-daemon assembleRelease -PvName=${{ steps.v.outputs.version }} -PvCode=${{ steps.v.outputs.code }} 2>&1 | tee ../build-apk.log
-          cp app/build/outputs/apk/release/app-release.apk ../dist/OmniStay-${{ steps.v.outputs.version }}.apk
+          cp app/build/outputs/apk/release/app-release.apk ../dist/OmniStay.apk
 
       - uses: actions/setup-go@v5
         with:
@@ -78,43 +82,23 @@ jobs:
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o OmniStay.exe . 2>&1 | tee ../build-exe.log
           npm install --no-audit --no-fund
           node setres.mjs OmniStay.exe ../icons/omnistay.ico ${{ steps.v.outputs.version }}
-          cp OmniStay.exe ../dist/OmniStay-${{ steps.v.outputs.version }}.exe
+          cp OmniStay.exe ../dist/OmniStay-Windows.exe
 
-      - name: Mac (Intel + Apple Silicon)
+      - name: Application Mac (Intel + Apple Silicon)
         working-directory: exe
         run: |
           set -o pipefail
           for a in amd64 arm64; do GOOS=darwin GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o mac-$a . ; done
-          bash ../mac/make-app.sh mac-amd64 mac-arm64 ${{ steps.v.outputs.version }} ../dist/OmniStay-${{ steps.v.outputs.version }}-mac.zip
+          bash ../mac/make-app.sh mac-amd64 mac-arm64 ${{ steps.v.outputs.version }} ../dist/OmniStay-Mac.zip
 
-      - name: Fichiers d'installation sur le site (page telecharger.html)
-        run: |
-          mkdir -p web/telecharger
-          cp dist/OmniStay-${{ steps.v.outputs.version }}.apk web/telecharger/OmniStay.apk || echo "::warning::APK absent (secrets Android manquants) : le site est publié sans lui"
-          cp dist/OmniStay-${{ steps.v.outputs.version }}.exe web/telecharger/OmniStay-Windows.exe
-          cp dist/OmniStay-${{ steps.v.outputs.version }}-mac.zip web/telecharger/OmniStay-Mac.zip
-
-      - name: Site web (zip)
-        run: cd web && zip -r ../dist/OmniStay-web-${{ steps.v.outputs.version }}.zip . -x '*.b64'
-
-      - name: Publication des fichiers
-        uses: softprops/action-gh-release@v2
+      - name: Garder les fichiers pour les étapes suivantes
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v${{ steps.v.outputs.version }}
-          name: OmniStay ${{ steps.v.outputs.version }}
-          make_latest: true
-          body: |
-            - **OmniStay-${{ steps.v.outputs.version }}.apk** : application Android (téléphones et tablettes, Android 7 ou plus)
-            - **OmniStay-${{ steps.v.outputs.version }}.exe** : application Windows 10/11
-            - **OmniStay-${{ steps.v.outputs.version }}-mac.zip** : application Mac (Intel et Apple Silicon)
-            - **OmniStay-web-${{ steps.v.outputs.version }}.zip** : site web à mettre en ligne, avec la page « Télécharger » et tous les fichiers d'installation
-            - iPhone / iPad : depuis le site, Safari › Partager › Sur l'écran d'accueil
-          files: dist/*
-
-      - name: Préparer le site (GitHub Pages)
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
+          name: paquets
+          path: |
+            dist/
+            web/
+          retention-days: 3
 
       - name: Journal en cas d'échec
         if: failure()
@@ -126,13 +110,75 @@ jobs:
           git commit --allow-empty -m "Journal de construction ${{ github.run_number }}"
           git push -f origin build-logs
 
-  site:
+  dmg:
     needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    runs-on: macos-latest
     steps:
-      - name: Mettre le site en ligne (GitHub Pages)
-        id: pages
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets
+      - name: Image disque .dmg (glisser dans Applications)
+        run: |
+          mkdir -p dmgsrc
+          ditto -x -k dist/OmniStay-Mac.zip dmgsrc
+          ln -s /Applications dmgsrc/Applications
+          hdiutil create -volname "OmniStay" -srcfolder dmgsrc -ov -format UDZO dist/OmniStay-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist/OmniStay-Mac.dmg
+          retention-days: 3
+
+  publier:
+    needs: [build, dmg]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg
+          path: dist
+
+      - name: Vérifier l'accès au dépôt public
+        env:
+          T: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then echo "::error::Ajoutez le secret PUBLIC_REPO_TOKEN (jeton GitHub avec accès en écriture au dépôt $PUBLIC_REPO)"; exit 1; fi
+          ls -la dist
+
+      - name: Publier les installateurs (dépôt public, page des versions)
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.PUBLIC_REPO }}
+          token: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          tag_name: v${{ needs.build.outputs.version }}
+          name: OmniStay ${{ needs.build.outputs.version }}
+          make_latest: true
+          body: |
+            ## Installer OmniStay ${{ needs.build.outputs.version }}
+            | Appareil | Fichier |
+            |---|---|
+            | Android 7 ou plus | **OmniStay.apk** |
+            | Windows 10 / 11 | **OmniStay-Windows.exe** |
+            | Mac (Intel et Apple M1/M2/M3), macOS 11 ou plus | **OmniStay-Mac.dmg** |
+            | iPhone / iPad | Ouvrir le site dans Safari › Partager › « Sur l'écran d'accueil » |
+
+            Page d'installation : https://gorane675-ship-it.github.io/omnistay-telechargements/telecharger.html
+          files: |
+            dist/OmniStay.apk
+            dist/OmniStay-Windows.exe
+            dist/OmniStay-Mac.dmg
+
+      - name: Mettre le site en ligne (GitHub Pages du dépôt public)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          external_repository: ${{ env.PUBLIC_REPO }}
+          publish_branch: gh-pages
+          publish_dir: ./web
+          exclude_assets: '**/*.b64'
+          user_name: omnistay-build
+          user_email: build@omnistay.invalid
+          commit_message: Site OmniStay ${{ needs.build.outputs.version }}
